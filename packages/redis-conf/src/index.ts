@@ -8,7 +8,6 @@ export type RedisConfItem = {
 export interface RedisConfResult {
   host: string
   port: string
-  username?: string
   password?: string
 }
 
@@ -23,38 +22,15 @@ export class RedisConf implements ConfIntl<RedisConfResult> {
     const conf = this.qconf.getRedisConf(key)
     const configItem = this.configs[key]
     const qconfPath = (typeof configItem === 'object' ? configItem.qconf : configItem).replace(/\/+$/, '')
-    const rawPassword = this.qconf.getQconfConf(`${qconfPath}_password`)
+    const password = this.qconf.getQconfConf(`${qconfPath}_password`)
 
-    if (!rawPassword) {
-      return conf
-    }
-
-    const sepIndex = rawPassword.indexOf('@')
-    if (sepIndex === -1) {
+    if (password) {
       return {
         ...conf,
-        password: rawPassword,
-      }
-    }
-
-    const username = rawPassword.slice(0, sepIndex)
-    const password = rawPassword.slice(sepIndex + 1)
-
-    if (!password) {
-      return conf
-    }
-
-    if (username) {
-      return {
-        ...conf,
-        username,
         password,
       }
     }
 
-    return {
-      ...conf,
-      password,
-    }
+    return conf
   }
 }
