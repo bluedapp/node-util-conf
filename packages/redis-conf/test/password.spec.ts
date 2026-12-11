@@ -72,4 +72,46 @@ describe('password support', () => {
       '/blued/backend/umem/user_password',
     ])
   })
+
+  it('parses username@password and preserves @ inside password', () => {
+    mockHostMap['/blued/backend/umem/live'] = '127.0.0.1:6379'
+    mockHostMap['/blued/backend/umem/special'] = '127.0.0.1:6380'
+    mockHostMap['/blued/backend/umem/leading'] = '127.0.0.1:6381'
+    mockHostMap['/blued/backend/umem/emptyPass'] = '127.0.0.1:6382'
+    mockConfMap['/blued/backend/umem/live_password'] = 'live_user@secret123'
+    mockConfMap['/blued/backend/umem/special_password'] = 'live_user@p@ss:123'
+    mockConfMap['/blued/backend/umem/leading_password'] = '@only@pass'
+    mockConfMap['/blued/backend/umem/emptyPass_password'] = 'live_user@'
+
+    const redisConf = new RedisConf({
+      live: '/blued/backend/umem/live',
+      special: '/blued/backend/umem/special',
+      leading: '/blued/backend/umem/leading',
+      emptyPass: '/blued/backend/umem/emptyPass',
+    })
+
+    expect(redisConf.get('live')).to.deep.equal({
+      host: '127.0.0.1',
+      port: '6379',
+      username: 'live_user',
+      password: 'secret123',
+    })
+    expect(redisConf.get('special')).to.deep.equal({
+      host: '127.0.0.1',
+      port: '6380',
+      username: 'live_user',
+      password: 'p@ss:123',
+    })
+    expect(redisConf.get('leading')).to.deep.equal({
+      host: '127.0.0.1',
+      port: '6381',
+      password: 'only@pass',
+    })
+    expect(redisConf.get('leading')).to.have.keys(['host', 'port', 'password'])
+    expect(redisConf.get('emptyPass')).to.deep.equal({
+      host: '127.0.0.1',
+      port: '6382',
+    })
+    expect(redisConf.get('emptyPass')).to.have.keys(['host', 'port'])
+  })
 })
